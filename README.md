@@ -7,7 +7,7 @@ A GPU implementation of PointPillars for a LiDAR stream that arrives in **10 ms 
 * The changes are pushed through the network **incrementally** with scatter-based sparse convolutions.
 * The full **SSD detection head** runs on the GPU, from the head convolution through decoding and top-K to rotated BEV NMS.
 
-This repository is the optimized version of [pointpillars_inference](https://github.com/Manduhu-ai/pointpillars_inference). The design is the same: receive queue, grid queue, bit-mask compaction, scatter-based sparse conv, subM convs and deconv merge. The network and the results are the same too (exact by default), but on an RTX 3080 Ti Laptop GPU a 10 ms chunk now takes:
+This repository is the optimized version of [Streaming sparse PointPillars-baseline](https://github.com/Manduhu-ai/pointpillars_inference). The design is the same: receive queue, grid queue, bit-mask compaction, scatter-based sparse conv, subM convs and deconv merge. The network and the results are the same too (exact by default), but on an RTX 3080 Ti Laptop GPU a 10 ms chunk now takes:
 
 | full configuration (504 × 504 pillars, 64 channels, 21 anchors) | GPU time per chunk | |
 |---|---|---|
