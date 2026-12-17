@@ -1,4 +1,4 @@
-# Streaming sparse PointPillars on CUDA (optimized)
+# SSCATeR: 3D object detection every 10 ms on a LiDAR stream (optimized)
 
 A GPU implementation of PointPillars for a LiDAR stream that arrives in **10 ms chunks**:
 
@@ -7,13 +7,21 @@ A GPU implementation of PointPillars for a LiDAR stream that arrives in **10 ms 
 * The changes are pushed through the network **incrementally** with scatter-based sparse convolutions.
 * The full **SSD detection head** runs on the GPU, from the head convolution through decoding and top-K to rotated BEV NMS.
 
-This repository is the optimized version of [Streaming sparse PointPillars-baseline](https://github.com/Manduhu-ai/pointpillars_inference). The design is the same: receive queue, grid queue, bit-mask compaction, scatter-based sparse conv, subM convs and deconv merge. The network and the results are the same too (exact by default), but on an RTX 3080 Ti Laptop GPU a 10 ms chunk now takes:
+This repository is the optimized version of [SSCATeR-PointPillars-baseline](https://github.com/Manduhu-ai/SSCATeR-PointPillars-baseline). The design is the same: receive queue, grid queue, bit-mask compaction, scatter-based sparse conv, subM convs and deconv merge. The network and the results are the same too (exact by default), but on an RTX 3080 Ti Laptop GPU a 10 ms chunk now takes:
 
 | full configuration (504 × 504 pillars, 64 channels, 21 anchors) | GPU time per chunk | |
 |---|---|---|
-| pointpillars_inference (starting point), FP32 | 7.43 ms | |
+| SSCATeR-PointPillars-baseline (starting point), FP32 | 7.43 ms | |
 | **this repository, FP32 (exact)** | **3.06 ms** | 2.4× faster |
 | **this repository, `--fp16`** | **1.74 ms** | 4.3× faster |
+
+## SSCATeR repositories
+
+| repository | what it is |
+|---|---|
+| [SSCATeR-PointPillars-baseline](https://github.com/Manduhu-ai/SSCATeR-PointPillars-baseline) | the complete streaming pipeline: receive and grid queues, incremental scatter-based sparse convolution (gather → cuBLAS GEMM → scatter-add), SSD detection head on the GPU |
+| **SSCATeR-PointPillars-optimized** (this repository) | the same network and results, 2.4× faster in FP32 and 4.3× faster with FP16 Tensor Cores (3.06 / 1.74 ms per 10 ms chunk on an RTX 3080 Ti Laptop GPU) |
+| [SSCATeR-PointPillars-KITTI](https://github.com/Manduhu-ai/SSCATeR-PointPillars-KITTI) | OpenPCDet's trained KITTI PointPillars (Car, Pedestrian, Cyclist) on KITTI sweeps: the same boxes as OpenPCDet's network, the busiest 10 ms chunk in 3.6 ms with FP16 |
 
 ## Paper
 
@@ -30,7 +38,7 @@ A. Dow, M. Manduhu, M. Santos, B. Bartlett, G. Dooly and J. Riordan, "SSCATeR: S
 
 | ms per chunk | update + PFN + backbone | head conv | decode + NMS | **total** | wall clock | device memory |
 |---|---|---|---|---|---|---|
-| starting point (pointpillars_inference) | 4.44 | 0.95 | 2.03 | **7.43** | | ~1.4 GB |
+| starting point (SSCATeR-PointPillars-baseline) | 4.44 | 0.95 | 2.03 | **7.43** | | ~1.4 GB |
 | step 1: no host waits, CUDA Graphs, fused kernels | 3.38 | 0.56 | 0.52 | **4.45** | 4.83 | 661 MB |
 | step 2: conv levels split into many small pieces, faster NMS | 2.10 | 0.67 | 0.29 | **3.06** | 3.47 | 725 MB |
 | step 2 with `--fp16` | 1.17 | 0.29 | 0.28 | **1.74** | 2.12 | 725 MB |
@@ -80,7 +88,7 @@ These numbers come from random weights. Check the approximate options with your 
 
 ## Optimization process
 
-**Starting point.** pointpillars_inference did every conv level as gather → cuBLAS GEMM → scatter. cuBLAS needs the number of rows on the host, so the GPU copied each level's count back and waited: about 20 small round trips per chunk. On the 64 × 64 test grid the backbone took as long as on the full grid (4.57 ms vs 4.11 ms), so the time went into launches and waits, not into the work.
+**Starting point.** The baseline did every conv level as gather → cuBLAS GEMM → scatter. cuBLAS needs the number of rows on the host, so the GPU copied each level's count back and waited: about 20 small round trips per chunk. On the 64 × 64 test grid the backbone took as long as on the full grid (4.57 ms vs 4.11 ms), so the time went into launches and waits, not into the work.
 
 **Step 1: remove the waits, fuse the kernels, trim the post-processing.**
 
