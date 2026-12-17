@@ -1,5 +1,7 @@
 # SSCATeR: 3D object detection every 10 ms on a LiDAR stream (optimized)
 
+![GPU time per 10 ms chunk on an RTX 3080 Ti Laptop GPU: baseline 7.43 ms, optimized 3.06 ms in FP32 and 1.74 ms with FP16 Tensor Cores](docs/time_per_chunk.png)
+
 A GPU implementation of PointPillars for a LiDAR stream that arrives in **10 ms chunks**:
 
 * A 100 ms window is kept as 10 slots of 10 ms.
@@ -321,6 +323,8 @@ The default anchor table has 21 entries: 7 sizes × 3 yaws. This is a placeholde
 | `lidar_input.cuh` | synthetic scanning LiDAR and KITTI input |
 | `tools/check_reference.py` | dense NumPy reference |
 | `tools/cpu_emulator/` | CPU emulation for testing without a GPU |
+| `docs/time_per_chunk.png` | the chart at the top |
+| `LICENSE`, `CITATION.cff` | Apache License 2.0; citation data for GitHub's "Cite this repository" |
 
 ## Citation
 
@@ -338,3 +342,7 @@ If you use this code, please cite:
   doi     = {10.1109/JSEN.2026.3658228}
 }
 ```
+
+## License
+
+Copyright 2026 Manduhu. The code is licensed under the [Apache License 2.0](LICENSE).
